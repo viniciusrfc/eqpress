@@ -140,6 +140,22 @@ def _mtef(dados):
     return s[hdr_len:], avisos
 
 
+def mtef_de_wmf(dados):
+    """MTEF de uma imagem WMF do MathType (a que chega ao InDesign pelo Word e fica lá incorporada
+    ou vinculada). Fonte: AMOSTRA:livro_montado.indd (WMF desincorporados, 2026-11-30): comentário
+    `AppsMFCC` + u16 + u32 tamanho + u32 tamanho + "Design Science, Inc.\\0" + dados. Pode haver
+    um segundo comentário com MathML (começa por "<"); vale o que começa pelo MTEF v5 (0x05).
+    Sem MTEF devolve b""."""
+    for m in re.finditer(rb"AppsMFCC", dados):
+        p = m.end() + 2
+        tam = struct.unpack_from("<I", dados, p)[0] if p + 4 <= len(dados) else 0
+        p += 8
+        if dados.startswith(ASSINATURA_DS, p) and dados[p + len(ASSINATURA_DS):][:1] == b"\x05":
+            return dados[p + len(ASSINATURA_DS):p + len(ASSINATURA_DS) + tam]
+    return b""
+
+
+ASSINATURA_DS = b"Design Science, Inc.\x00"
 PT_POR = {"pt": 1, "in": 72, "cm": 72 / 2.54, "mm": 72 / 25.4, "pc": 12, "px": 0.75}
 
 

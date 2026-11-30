@@ -123,6 +123,18 @@ selecionada**. O EqPress abre nela. Edite, salve com ⌘S ou Ctrl+S, volte ao In
 a pasta `_EqPress` e o padrão novo. Depois rode **Vincular e alinhar** no InDesign. Equações com
 ajuste próprio continuam como estão.
 
+**Livro montado sem o EqPress** (equações do MathType inseridas pelo Word, em preto composto e sem
+sobreimpressão, que deixam o branco vazado sobre fundos de cor):
+
+1. Salve o `.indd` e rode **EqPress - Preparar equações do documento**. Ele cria a pasta
+   `<documento>_EqPress` ao lado do `.indd` e copia para ela cada equação, vinculada ou incorporada.
+2. No EqPress, em **Início › Trocar o padrão de um livro já montado**, escolha essa pasta e o padrão.
+3. No InDesign, rode **Vincular e alinhar**. As equações viram PDF 100K com sobreimpressão, alinhadas
+   à linha de base.
+
+Só são convertidas as equações em WMF do MathType. EPS já salvos pelo Illustrator não guardam a
+equação e ficam como estão.
+
 **Correções de conteúdo** devem ser feitas pelo autor no MathType, no `_editavel.docx` ou no original.
 O EqPress cuida das etapas de diagramação e não grava objetos MathType.
 

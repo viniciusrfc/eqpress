@@ -143,6 +143,12 @@ function processar(doc, pasta, res) {
             continue;
         }
         try {
+            fr.geometricBounds;  // texto excedente ou oculto: o InDesign não posiciona nada ali
+        } catch (e) {
+            res.erros.push(id + ": está em texto excedente ou oculto (não aparece na página); ficou a imagem original");
+            continue;
+        }
+        try {
             var m = lerMetricas(json);
             var link = g.itemLink;
             var acao;

@@ -20,6 +20,7 @@ estiver aqui (via /spec), /spikes/RESULTADOS.md e /samples.
 | AMOSTRA:fig*.eps | Amostra | figuras (gráficos) em EPS | /samples, 2026-10-15 | O0_CORRETOR_EPS (casos que não devem mudar) |
 | AMOSTRA:eq_pdfx_pan.pdf | Amostra | equação em PDF/X-1a, Illustrator 24 | /samples, 2026-10-15 | RESULTADOS S5b |
 | AMOSTRA:paginas_grafica.pdf | Amostra | PDF de gráfica, 14 p., InDesign 15.1 Win | /samples, 2026-10-15 | COMPORTAMENTO A.5, RESULTADOS S5b |
+| AMOSTRA:livro_montado.indd | Amostra | livro montado: 20 equações WMF do MathType (16 incorporadas, 4 vinculadas) + 6 EPS do Illustrator; WMF desincorporados pelo InDesign mostram o MTEF no comentário `AppsMFCC` | /samples, 2026-11-30 | O0_CORRETOR_EPS §4, extrator.mtef_de_wmf |
 | SPIKE:S5b, SPIKE:O0 | Spikes | `spikes/s5_eps/separar.py`, `spikes/o0_eps/corrigir_eps.py` | repo | O0_CORRETOR_EPS, COMPORTAMENTO |
 | OBSERVACAO-USUARIO | Briefing | Briefing do projeto EqPress (§0–§9), 2026-10-14 | conversa | todos |
 | OBSERVACAO-USUARIO 2026-10-16 | Conversa (SESSÃO B) | Saídas PDF + EPS + EMF; Word = .docx pronto + suplemento no Word Mac; interface com layout parecido, nomes próprios | conversa | PRESET §6, EDITOR ED-18/19, §4.1, PLANO F6b |

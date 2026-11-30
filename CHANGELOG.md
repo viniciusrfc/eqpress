@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## 2026-11-30
+- 0.1.3: **livro montado sem o EqPress.** Script novo no InDesign, "EqPress - Preparar equações do
+  documento": copia as equações do MathType (WMF, incorporados ou vinculados) para
+  `<documento>_EqPress/originais` e marca cada uma com `EQ-NNNN`. Em "Trocar o padrão de um livro já
+  montado", o EqPress lê o MTEF de dentro de cada WMF e gera os PDFs 100K com sobreimpressão; depois,
+  "Vincular e alinhar" troca e alinha como no fluxo do Word (O0 §4). EPS do Illustrator ficam como
+  estão (não guardam a equação).
+- "Vincular e alinhar": equação em texto excedente ou oculto agora aparece com uma explicação clara no
+  resumo, no lugar do erro do InDesign sobre a área de trabalho.
+
 ## 2026-11-09
 - 0.1.2: "Instalar scripts no InDesign" e "Copiar diagnóstico" no topo da tela Início. Ficavam abaixo
   da parte visível da janela, e o Mac esconde a barra de rolagem.

@@ -33,8 +33,19 @@ arquivos da lista do fim.
 2. Em **Início › Trocar o padrão de um livro**, troque o livro do passo 3 para esse padrão e rode
    "Vincular e alinhar" no InDesign.
 
+## 6. Livro montado sem o EqPress
+Use uma **cópia** de um `.indd` antigo com equações do MathType que saem em preto composto.
+1. Na tela Início, clique de novo em **Instalar scripts no InDesign** (a 0.1.3 traz um script novo).
+   Feche e abra o InDesign.
+2. Abra a cópia, salve (**Arquivo › Salvar**) e rode **EqPress - Preparar equações do documento**.
+   Esperado: "Equações copiadas agora: N" e a pasta `<documento>_EqPress` ao lado do `.indd`.
+3. No EqPress, **Início › Trocar o padrão de um livro já montado**: escolha essa pasta e o padrão.
+   Esperado: "N de N equações refeitas".
+4. No InDesign, rode **EqPress - Vincular e alinhar equações** e responda **Sim** para a pasta.
+5. **Visualização de separações**: as equações só na chapa preta, sem vazar o fundo colorido.
+
 ## Devolver
 - prints de cada passo com problema;
-- o arquivo `vinculo_indesign.txt` (pasta `…_EqPress`);
+- o arquivo `vinculo_indesign.txt` (pasta `…_EqPress`; no passo 6, o da pasta do `.indd`);
 - um PDF exportado do InDesign (PDF/X-1a) com as equações;
 - o `.docx` do autor usado (se puder compartilhar).

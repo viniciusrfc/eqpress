@@ -1,6 +1,6 @@
 # O0 — Corretor de EPS existentes (preto composto → 100 % K)
 
-> **ESTACIONADO (2026-10-15)** a pedido do usuário: o foco é o editor e o pipeline principal.
+> **Modo documento implementado em 2026-11-30 (§4).** Antes: **ESTACIONADO (2026-10-15)** a pedido do usuário: o foco é o editor e o pipeline principal.
 > Os achados de cor deste documento continuam valendo para o renderizador (PRESET, CA-06).
 
 Objetivo: corrigir os EPS de equação de livros já diagramados sem refazer a diagramação.
@@ -83,3 +83,23 @@ Fonte: AMOSTRA:*.eps, SPIKE:O0.
 CA-15: para cada EPS de equação com preto composto, após a correção: chapas C = M = Y = 0
 (tiffsep), BoundingBox e HiResBoundingBox idênticas, tamanho do arquivo idêntico, e o InDesign
 atualiza o vínculo sem mover o quadro.
+
+## 4. Modo documento (2026-11-30, AMOSTRA:livro_montado.indd)
+
+Respondida a ⏳ do §0: no `.indd` as equações do Word ficam como **WMF** (incorporados, ou
+vinculados a `ImageNNN.EPS`, que também é WMF), e o InDesign deixa desincorporá-los. O WMF guarda o
+MTEF num comentário `AppsMFCC` (u16, u32 tamanho, u32 tamanho, `Design Science, Inc.\0`, MTEF v5);
+pode haver um segundo comentário com MathML, que é ignorado.
+
+Em vez de corrigir a cor no lugar, o modo documento **refaz a equação pelo pipeline normal**:
+
+1. `indesign/EqPress - Preparar equações do documento.jsx` copia cada WMF para
+   `<doc>_EqPress/originais/NNNN.wmf` (os incorporados voltam a ser incorporados) e grava
+   `EQ-NNNN` no texto alternativo (o mesmo canal de ID-01).
+2. `lote.reestilizar` importa os `originais/` ainda sem JSON (`importar_originais`) e renderiza.
+3. "Vincular e alinhar" troca o WMF pelo PDF 100K + sobreimpressão e alinha a baseline.
+
+Resultado na amostra (InDesign 2026): 20/20 convertidas, 19 trocadas com desvio de 0,000 pt. A que
+sobrou está em texto excedente ou oculto e continua com o WMF. Na exportação PDF/X-1a, as equações
+saíram da chapa C. Os EPS do Illustrator (sem MTEF) continuam fora: são o modo arquivo do §2, que
+ainda não reconhece o dialeto desses arquivos.

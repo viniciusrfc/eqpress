@@ -68,6 +68,8 @@ def main():
             msg += f" {rel['ajustes_individuais']} com ajuste próprio (mantido)."
         if rel["com_erro"]:
             msg += f" Com erro (PDF anterior mantido): {', '.join(e['id'] for e in rel['com_erro'])}."
+        if rel["nao_importadas"]:
+            msg += f" Não convertidas do InDesign: {', '.join(e['id'] + ' (' + e['erro'] + ')' for e in rel['nao_importadas'])}."
         msg += " No InDesign, rode \"EqPress - Vincular e alinhar equações\"."
         print(msg)
         if args.perguntar:

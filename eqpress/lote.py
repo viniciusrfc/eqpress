@@ -95,6 +95,35 @@ def renderizar_json(json_path, preset_path):
     return s
 
 
+def importar_originais(pasta):
+    """Livro montado sem o EqPress: o script "Preparar equações do documento" copia cada WMF do
+    InDesign para originais/NNNN.wmf. Aqui o MTEF de cada um vira equacoes/NNNN.json (LaTeX);
+    o PDF sai no reestilizar. Já importadas (JSON existe) ficam como estão. Devolve os erros."""
+    from .extrator import mtef_de_wmf
+    pasta = Path(pasta)
+    eqdir = pasta / "equacoes"
+    eqdir.mkdir(exist_ok=True)
+    erros = []
+    for orig in sorted((pasta / "originais").glob("*.wmf")):
+        j = eqdir / f"{orig.stem}.json"
+        if j.exists():
+            continue
+        mtef = mtef_de_wmf(orig.read_bytes())
+        c = converter(mtef) if mtef else None
+        erro = "imagem sem MathType (não é equação?)" if not mtef else c.erro and f"não suportada: {c.erro}"
+        _json(j, {
+            "id": f"EQ-{orig.stem}",
+            "fonte": {"latex": None if erro else c.latex, "mathml": None if erro else c.mathml},
+            "origem": {"indesign": orig.name, "mtef_sha1": hashlib.sha1(mtef).hexdigest()},
+            "destacada": False,
+            "avisos": c.avisos if c else [],
+            "erro": erro,
+        })
+        if erro:
+            erros.append({"id": f"EQ-{orig.stem}", "erro": erro})
+    return erros
+
+
 def reestilizar(pasta, preset_novo):
     """Troca o padrão de um livro já montado (INDESIGN §6, F7): refaz todas as equações da pasta
     no lugar, a partir do LaTeX de cada JSON (com as edições e os ajustes individuais). No InDesign
@@ -107,6 +136,7 @@ def reestilizar(pasta, preset_novo):
 
     pasta = Path(pasta)
     eqdir = pasta / "equacoes"
+    nao_importadas = importar_originais(pasta) if (pasta / "originais").is_dir() else []
     novo = R.carregar_preset(preset_novo)
     novo = {**novo, "saida": {**novo["saida"], "extras": sorted(set(novo["saida"].get("extras", [])) | {"emf"})}}
     hist = eqdir / ".historico"
@@ -143,7 +173,7 @@ def reestilizar(pasta, preset_novo):
                 reg.update(metricas=s.metricas(), preset=ref, preset_sha1=R.sha1_preset(p), avisos=s.avisos, erro=None)
                 _json(j, reg)
     rel = {"pasta": str(pasta), "preset": ref, "equacoes": len(regs), "refeitas": len(regs) - len(erros),
-           "com_erro": erros, "avisos_preset": avisos_preset,
+           "com_erro": erros, "nao_importadas": nao_importadas, "avisos_preset": avisos_preset,
            "ajustes_individuais": sum(len(js) for k, js in grupos.items() if k != "{}")}
     _json(pasta / "relatorio_reestilizar.json", rel)
     return rel

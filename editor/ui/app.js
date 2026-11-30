@@ -507,7 +507,9 @@ $("tr-ir").addEventListener("click", async () => {
   if (r.erro) return resultado("tr-resultado", r.erro, "erro");
   let msg = `${r.refeitas} de ${r.equacoes} equações refeitas. No InDesign, rode “Vincular e alinhar equações”.`;
   if (r.com_erro.length) msg += ` Com problema (ficou o PDF anterior): ${r.com_erro.map((e) => e.id).join(", ")}.`;
-  resultado("tr-resultado", msg, r.com_erro.length ? "erro" : "ok");
+  const fora = r.nao_importadas || [];
+  if (fora.length) msg += ` Não convertidas do InDesign (fica a imagem original): ${fora.map((e) => `${e.id} (${e.erro})`).join(", ")}.`;
+  resultado("tr-resultado", msg, r.com_erro.length || fora.length ? "erro" : "ok");
 });
 
 // === Padrões dos livros: ficha com prova ao vivo ==============================================

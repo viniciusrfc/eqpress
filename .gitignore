@@ -13,3 +13,5 @@ build/
 /windows/
 editor/src-tauri/binaries/
 editor/src-tauri/ferramentas/
+teste_id/
+*_EqPress/
