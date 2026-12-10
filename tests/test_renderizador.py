@@ -267,3 +267,25 @@ def test_symbol_windows_por_glifo(monkeypatch, tmp_path):
     for lx in (r"\Rightarrow", "=", r"\alpha", "a-b", r"x^{a\le b}"):
         assert any("Symbol" in f for f in usos[lx]), (lx, usos[lx])
     assert not any("Symbol" in f for f in usos[r"\rightleftharpoons"])
+
+
+def test_cores_por_origem(tmp_path):
+    """PRESET cores.por_origem: preto → 100K, vermelho → CMYK próprio, azul → tinta especial."""
+    p = R.carregar_preset(PRESET)
+    p["cores"]["definicoes"].update({
+        "Vermelho": {"modelo": "cmyk", "valores": [0, 90, 80, 0]},
+        "Azul resposta": {"modelo": "especial", "nome": "PANTONE 300 C", "alternativa_cmyk": [100, 44, 0, 0]}})
+    p["cores"]["por_origem"] = {"red": "Vermelho", "blue": "Azul resposta"}
+    s = R.renderizar("EQ-0001", r"x=\textcolor{red}{a}+\textcolor{blue}{b}", p, tmp_path)
+    assert s.erro is None, s.erro
+    assert R.verificar_pdf(s.pdf, p) == []
+    doc = pikepdf.open(s.pdf)  # mantém o documento aberto enquanto lê a página
+    pg = doc.pages[0]
+    ops = {(str(op), tuple(round(float(v), 2) for v in o if not isinstance(v, pikepdf.Name)))
+           for st in [pg.obj, *pg.Resources.get("/XObject", {}).values()]
+           for o, op in pikepdf.parse_content_stream(st)}
+    assert ("k", (0, 0.9, 0.8, 0)) in ops  # vermelho do padrão, não o destaque
+    assert ("k", (0, 0, 0, 1)) in ops
+    assert any(op == "scn" for op, _ in ops)
+    nomes_cs = [str(cs[1]) for cs in pg.Resources.ColorSpace.values()]
+    assert nomes_cs == ["/PANTONE 300 C"]

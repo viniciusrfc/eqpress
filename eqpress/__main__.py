@@ -16,6 +16,9 @@ def main():
     a.add_argument("docx")
     a.add_argument("--preset", required=True)
     a.add_argument("--saida", required=True)
+    a.add_argument("--nome-base", help="nomes de vínculo exclusivos: <nome-base><prefixo><NNN>")
+    a.add_argument("--prefixo", default="Eq")
+    a.add_argument("--digitos", type=int, default=3)
     b = sub.add_parser("renderizar", help="re-renderiza NNNN.json (editor)")
     b.add_argument("json")
     b.add_argument("--preset", required=True)
@@ -112,7 +115,8 @@ def main():
             abrir(pagina)
         return 0
     if args.cmd == "estilizar":
-        rel = estilizar(args.docx, args.preset, args.saida)
+        nomeacao = args.nome_base and {"base": args.nome_base, "prefixo": args.prefixo, "digitos": args.digitos}
+        rel = estilizar(args.docx, args.preset, args.saida, nomeacao)
         print(json.dumps({k: rel[k] for k in ("equacoes", "pdfs", "status")}, ensure_ascii=False))
         return 0 if rel["status"] == "ok" else 1
     s = renderizar_json(args.json, args.preset)

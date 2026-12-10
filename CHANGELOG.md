@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## 2026-12-10
+- 0.2.0: **nomes de vínculo exclusivos.** Para editoras que guardam o pacote numa plataforma sem pastas: cada
+  equação pode se chamar `<nome><prefixo><001>` (ex.: `MAT6_CAP03_Eq001.pdf`) desde a P1. Em Preparar
+  um Word, o nome vem sugerido pelo Word e pode ser trocado; prefixo E/Eq/Eqn e 3 ou 4 dígitos. Em
+  Trocar o padrão, "Renomear vínculos" dá nomes a um livro já preparado. O mapa fica em
+  `equacoes/nomes.txt`; o texto alternativo continua `EQ-NNNN`, então Vincular, Editar e Trocar o
+  padrão seguem funcionando. Pastas sem `nomes.txt` continuam com `0001.pdf`.
+- **Cores vindas do MathType** (`cores.por_origem`): cada cor básica (vermelho, azul, verde, roxo…)
+  vai para a sua cor CMYK do padrão, em vez de uma única cor de destaque. Na ficha do padrão, seção
+  "Cores vindas do MathType". O preto continua 100K.
 ## 2026-11-30
 - 0.1.3: **livro montado sem o EqPress.** Script novo no InDesign, "EqPress - Preparar equações do
   documento": copia as equações do MathType (WMF, incorporados ou vinculados) para

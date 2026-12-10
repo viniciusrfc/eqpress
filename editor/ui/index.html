@@ -37,6 +37,17 @@
         <span class="rotulo">Padrão</span>
         <select id="pr-padrao" class="lista-padroes"></select>
       </div>
+      <div class="linha">
+        <span class="rotulo">Vínculos</span>
+        <span class="nomes-vinculo">
+          <input id="pr-base" type="text" spellcheck="false" placeholder="nome do arquivo" aria-label="Nome dos vínculos">
+          <input id="pr-prefixo" type="text" list="prefixos" value="Eq" aria-label="Prefixo">
+          <select id="pr-digitos" aria-label="Dígitos"><option value="3" selected>001</option><option value="4">0001</option></select>
+        </span>
+        <span class="valor" id="pr-exemplo"></span>
+      </div>
+      <p class="explica">Cada equação vira um vínculo com nome próprio, como pede a editora. Deixe o nome em branco para numerar só 0001, 0002…</p>
+      <datalist id="prefixos"><option value="E"><option value="Eq"><option value="Eqn"></datalist>
       <div class="acoes">
         <button id="pr-ir" class="salvar" disabled>Preparar</button>
         <span class="resultado" id="pr-resultado" aria-live="polite"></span>
@@ -64,6 +75,20 @@
       <div class="acoes">
         <button id="tr-ir" class="salvar" disabled>Trocar o padrão</button>
         <span class="resultado" id="tr-resultado" aria-live="polite"></span>
+      </div>
+      <p class="explica">Os vínculos precisam do nome da editora? Renomeie aqui e rode “Vincular e alinhar” no InDesign. A edição e a troca de padrão continuam funcionando.</p>
+      <div class="linha">
+        <span class="rotulo">Vínculos</span>
+        <span class="nomes-vinculo">
+          <input id="tr-base" type="text" spellcheck="false" placeholder="nome do arquivo" aria-label="Nome dos vínculos">
+          <input id="tr-prefixo" type="text" list="prefixos" value="Eq" aria-label="Prefixo">
+          <select id="tr-digitos" aria-label="Dígitos"><option value="3" selected>001</option><option value="4">0001</option></select>
+        </span>
+        <span class="valor" id="tr-exemplo"></span>
+      </div>
+      <div class="acoes">
+        <button id="tr-nomear" disabled>Renomear vínculos</button>
+        <span class="resultado" id="tr-nomear-resultado" aria-live="polite"></span>
       </div>
     </article>
 
@@ -120,6 +145,9 @@
             <input id="pd-k" type="number" min="0" max="100" aria-label="Preto">
           </div>
         </div>
+      </fieldset>
+      <fieldset class="cor" id="pd-origem">
+        <legend>Cores vindas do MathType (CMYK)</legend>
       </fieldset>
       <div class="opcoes">
         <label><input type="checkbox" id="pd-sobre" checked> Sobreimpressão</label>

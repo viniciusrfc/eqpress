@@ -82,6 +82,10 @@ ignorados em silêncio.
   Fonte: OBSERVACAO-USUARIO §2.1.
 - `cores.padrao` vale para todas as categorias; `categorias.X.cor` sobrescreve.
 - `cores.destaque`: cor usada quando a equação de origem tem cor não-preta.
+- `cores.por_origem` (opcional, 2026-12-10): `{ "red": "Vermelho", "blue": "Azul", … }`. Cada cor básica
+  do MathType vai para a sua cor do preset (CMYK, cinza ou especial); a cor de origem é reconhecida pela cor
+  básica mais próxima. Sem entrada, vale `destaque`. Pedido de diagramadora de didáticos: equações com
+  elementos em vermelho, azul e roxo em CMYK no mesmo livro.
 - `sobreimpressao` (padrão `true`): o PDF da equação recebe ExtGState `/OP true /op true /OPM 1`
   aplicado a todo o conteúdo. Fonte: OBSERVACAO-USUARIO §2.1; SPIKE:S5 (variante `_op`: a sobreimpressão é preservada na exportação PDF/X-1a do InDesign).
 - **P-04** O nome da tinta especial precisa ser **idêntico** ao do amostra de cor no InDesign;

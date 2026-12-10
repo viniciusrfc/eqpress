@@ -4,6 +4,7 @@ import html
 import json
 import subprocess
 from pathlib import Path
+from urllib.parse import quote
 
 from . import renderizador as R
 from .extrator import extrair
@@ -23,20 +24,23 @@ def _png(pdfs, pasta):
 
 def gerar(docx, pasta, rel):
     pasta = Path(pasta)
+    from .lote import nome_de, nomes
+    mapa = nomes(pasta)
     eqs = extrair(docx).equacoes
-    regs = {e.id: json.loads((pasta / "equacoes" / f"{e.id[3:]}.json").read_text(encoding="utf-8")) for e in eqs}
-    pdfs = [pasta / "equacoes" / f"{e.id[3:]}.pdf" for e in eqs if (pasta / "equacoes" / f"{e.id[3:]}.pdf").exists()]
+    regs = {e.id: json.loads((pasta / "equacoes" / f"{nome_de(mapa, e.id)}.json").read_text(encoding="utf-8")) for e in eqs}
+    pdfs = [pasta / "equacoes" / f"{nome_de(mapa, e.id)}.pdf" for e in eqs
+            if (pasta / "equacoes" / f"{nome_de(mapa, e.id)}.pdf").exists()]
     pngs = _png(pdfs, pasta / "png")
     linhas = []
     for e in eqs:
-        r, n = regs[e.id], e.id[3:]
+        r, n = regs[e.id], nome_de(mapa, e.id)
         if r["erro"]:
             eq = f'<span class="erro">⚠ {html.escape(r["erro"])}</span>'
         else:
             m = r["metricas"]
             eq = (f'<img src="{pngs[n]}" alt="{e.id}" style="width:{m["largura_pt"] * ZOOM:.1f}pt;'
                   f'height:{m["altura_pt"] * ZOOM:.1f}pt;vertical-align:-{m["profundidade_pt"] * ZOOM:.1f}pt">')
-        arquivos = " ".join(f'<a href="equacoes/{n}.{x}">{x.upper()}</a>'
+        arquivos = " ".join(f'<a href="equacoes/{quote(n)}.{x}">{x.upper()}</a>'
                             for x in ("pdf", "eps", "emf") if (pasta / "equacoes" / f"{n}.{x}").exists())
         avisos = "".join(f'<div class="aviso">{html.escape(a)}</div>' for a in r["avisos"])
         frase = f'{html.escape(e.texto_antes)} {eq} {html.escape(e.texto_depois)}'

@@ -110,6 +110,9 @@ def carregar_preset(caminho):
         p = _mesclar(base, p)
     jsonschema.validate(p, SCHEMA)
     validar_fontes(p)
+    faltam = [n for n in _cores_usadas(p) if n not in p["cores"]["definicoes"]]
+    if faltam:
+        raise ErroRender(f"cor sem definição no preset: {', '.join(faltam)}")
     return p
 
 
@@ -517,11 +520,38 @@ def _cs_especial(pdf, cor):
     return pikepdf.Array([pikepdf.Name.Separation, pikepdf.Name("/" + cor["nome"]), pikepdf.Name.DeviceCMYK, func])
 
 
+def _cores_usadas(p):
+    """Nomes das cores do preset que podem aparecer no PDF, na ordem: padrão, destaque, por_origem."""
+    c = p["cores"]
+    return list(dict.fromkeys(n for n in (c["padrao"], c.get("destaque"), *c.get("por_origem", {}).values()) if n))
+
+
+def _cor_base(vals):
+    """Valores de um operador de cor → nome em conversor.CORES_BASE (red, blue…). O xcolor desenha
+    \\textcolor{red} como 1 0 0 rg; a mais próxima vence."""
+    from .conversor import CORES_BASE
+    if len(vals) == 4:
+        rgb = [1 - min(1, x + vals[3]) for x in vals[:3]]
+    else:
+        rgb = vals if len(vals) == 3 else vals * 3
+    return min(CORES_BASE, key=lambda k: sum((a - b / 1000) ** 2 for a, b in zip(rgb, CORES_BASE[k])))
+
+
+def _escolher_cor(p, vals, avisos):
+    """Preto → padrao. Outra cor → por_origem[cor básica], senão destaque, senão padrao."""
+    c = p["cores"]
+    if _e_preto(vals):
+        return c["padrao"]
+    nome = c.get("por_origem", {}).get(_cor_base(vals)) or c.get("destaque")
+    if not nome:
+        avisos.append("cor de origem ignorada (preset sem 'destaque')")
+    return nome or c["padrao"]
+
+
 def _normalizar(pdf, conteudo, p, avisos):
-    """Reescreve toda cor do stream na cor do preset; preto → padrao, outra → destaque."""
+    """Reescreve toda cor do stream numa cor do preset (_escolher_cor)."""
     defs = p["cores"]["definicoes"]
-    padrao = defs[p["cores"]["padrao"]]
-    destaque = defs.get(p["cores"].get("destaque", ""), padrao)
+    usadas = _cores_usadas(p)
     novos = []
     for operandos, op in pikepdf.parse_content_stream(conteudo):
         nome = str(op)
@@ -533,12 +563,9 @@ def _normalizar(pdf, conteudo, p, avisos):
             vals = [float(v) for v in operandos if not isinstance(v, pikepdf.Name)]
             if len(vals) not in (1, 3, 4):
                 raise ErroRender(f"cor não reconhecida: {operandos} {nome}")
-            cor = padrao if _e_preto(vals) else destaque
-            if cor is destaque and destaque is padrao:
-                avisos.append("cor de origem ignorada (preset sem 'destaque')")
-            contorno = nome.isupper()
-            ncs = "/CSEq" + ("D" if cor is destaque and destaque is not padrao else "P")
-            novos += [(o, pikepdf.Operator(x)) for o, x in _ops_cor(cor, contorno, ncs)]
+            nome_cor = _escolher_cor(p, vals, avisos)
+            ncs = f"/CSEq{usadas.index(nome_cor)}"
+            novos += [(o, pikepdf.Operator(x)) for o, x in _ops_cor(defs[nome_cor], nome.isupper(), ncs)]
             continue
         novos.append((operandos, op))
     return pikepdf.unparse_content_stream(novos)
@@ -559,9 +586,9 @@ def _finalizar(origem, n, p, w, h, d, caixa_tinta, destino):
     conteudo = _normalizar(out, pg.obj, p, avisos)
     defs = p["cores"]["definicoes"]
     cs = pikepdf.Dictionary()
-    for chave, nome_cor in (("/CSEqP", p["cores"]["padrao"]), ("/CSEqD", p["cores"].get("destaque"))):
-        if nome_cor and defs[nome_cor]["modelo"] == "especial":
-            cs[chave] = _cs_especial(out, defs[nome_cor])
+    for k, nome_cor in enumerate(_cores_usadas(p)):
+        if defs[nome_cor]["modelo"] == "especial":
+            cs[f"/CSEq{k}"] = _cs_especial(out, defs[nome_cor])
     if len(cs):
         recursos["/ColorSpace"] = cs
     if p["cores"].get("sobreimpressao", True):
@@ -634,9 +661,11 @@ def _corrigir_quadro_emf(pdf, emf):
 
 
 # --- API --------------------------------------------------------------------------------------------
-def renderizar_lote(itens, p, pasta_saida):
-    """itens: [(id, latex)]. Grava <pasta>/<NNNN>.pdf (+ extras). Nunca falha em silêncio:
-    equação com problema volta com `erro` preenchido e as demais seguem."""
+def renderizar_lote(itens, p, pasta_saida, nomes=None):
+    """itens: [(id, latex)]. Grava <pasta>/<NNNN>.pdf (+ extras), ou <nomes[id]>.pdf quando o livro
+    tem nomes de vínculo próprios (equacoes/nomes.txt). Nunca falha em silêncio: equação com
+    problema volta com `erro` preenchido e as demais seguem."""
+    nomes = nomes or {}
     pasta_saida = Path(pasta_saida)
     pasta_saida.mkdir(parents=True, exist_ok=True)
     pre, avisos_preset = preambulo(p)
@@ -674,7 +703,7 @@ def renderizar_lote(itens, p, pasta_saida):
                 if faltando:
                     s.erro = "glifo ausente nas fontes do preset (P-06): " + "; ".join(faltando)
                     continue
-                destino = pasta_saida / f"{i.removeprefix('EQ-')}.pdf"
+                destino = pasta_saida / f"{nomes.get(i) or i.removeprefix('EQ-')}.pdf"
                 try:
                     tinta = caixas[n] if n < len(caixas) and caixas[n][2] > caixas[n][0] else None
                     # a caixa de tinta do gs tem origem no canto da página: já no sistema do TeX
@@ -697,9 +726,9 @@ def renderizar_lote(itens, p, pasta_saida):
     return [saidas[i] for i, _ in itens], avisos_preset
 
 
-def renderizar(id_, latex, p, pasta_saida):
+def renderizar(id_, latex, p, pasta_saida, nome=None):
     """Uma equação (editor, `eqpress renderizar`): mesmo caminho do lote (ED-21, P-01)."""
-    (s,), _ = renderizar_lote([(id_, latex)], p, pasta_saida)
+    (s,), _ = renderizar_lote([(id_, latex)], p, pasta_saida, {id_: nome} if nome else None)
     return s
 
 
@@ -709,7 +738,7 @@ def verificar_pdf(pdf, p):
     erros = []
     doc = pikepdf.open(pdf)
     defs = p["cores"]["definicoes"]
-    permitidas = {nome for nome in (p["cores"]["padrao"], p["cores"].get("destaque")) if nome}
+    permitidas = set(_cores_usadas(p))
     esperado = set()
     for nome in permitidas:
         c = defs[nome]

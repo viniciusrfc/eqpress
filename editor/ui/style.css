@@ -58,6 +58,10 @@ h1 { font-size: 17px; font-weight: 700; margin: 0; }
 .linha .rotulo { color: var(--grafite-2); }
 .linha .valor { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--grafite-2); }
 .linha select { grid-column: 2 / -1; max-width: 360px; }
+.nomes-vinculo { display: flex; gap: 6px; }
+.nomes-vinculo input:first-child { width: 260px; }
+.nomes-vinculo input + input { width: 56px; }
+.nomes-vinculo select { width: auto; }
 .acoes { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .resultado { color: var(--grafite-2); }
 .resultado.ok { color: var(--salvo); }
@@ -86,6 +90,9 @@ fieldset.cor legend { color: var(--grafite-2); font-size: 12px; padding: 0 4px; 
 .cmyk { display: flex; align-items: center; gap: 4px; color: var(--grafite-2); font-size: 12px; }
 .cmyk input { width: 52px; }
 .cmyk span { margin-right: 4px; }
+#pd-origem { gap: 6px 18px; }
+.cmyk .nome-origem { width: 64px; }
+#pd-origem[hidden] { display: none; }
 .opcoes { display: flex; gap: 18px; flex-wrap: wrap; }
 .folha.amostra { height: 120px; }
 .ficha .acoes { justify-content: space-between; }

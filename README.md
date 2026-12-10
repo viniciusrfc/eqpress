@@ -85,6 +85,9 @@ Na aba **Padrões dos livros**, clique em **Novo padrão** e defina nome, fonte,
 ou em itálico, cor e tinta. Para tinta especial, use o nome idêntico ao do InDesign. A prova ao lado
 mostra o resultado. Clique em **Salvar como versão nova**.
 
+Em **Cores vindas do MathType**, defina o CMYK de cada cor usada no Word (vermelho, azul, roxo…).
+O preto sai sempre 100K.
+
 Use **Exportar…** e **Importar…** para passar padrões a outras pessoas da equipe.
 
 ### 2. Prepare o Word
@@ -102,7 +105,10 @@ Ao lado do `.docx` aparece a pasta `<nome>_EqPress`:
 | `conferir.html` | Página de conferência |
 | `relatorio.json` | Resumo, com equações que deram erro |
 
-Não renomeie nem mova o conteúdo da pasta, porque os vínculos do InDesign dependem dela. Uma equação
+Não renomeie nem mova o conteúdo da pasta, porque os vínculos do InDesign dependem dela. Se a
+editora exige nomes próprios para os vínculos (ex.: `MAT6_CAP03_Eq001.pdf`), preencha o campo
+**Vínculos** antes de preparar, ou use **Renomear vínculos** em **Trocar o padrão** e rode
+**Vincular e alinhar** de novo. Uma equação
 com erro mantém o original e aparece no relatório.
 
 ### 3. Monte no InDesign

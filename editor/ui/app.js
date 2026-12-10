@@ -453,6 +453,15 @@ async function carregarPadroes(selecionar) {
   atualizarBotoes();
 }
 
+// === Nomes dos vínculos (Preparar e Trocar): <base><prefixo><001> =============================
+const nomeacao = (px) => ({ base: $(`${px}-base`).value.trim(), prefixo: $(`${px}-prefixo`).value.trim(), digitos: +$(`${px}-digitos`).value });
+function exemploNome(px) {
+  const n = nomeacao(px);
+  $(`${px}-exemplo`).textContent = n.base ? `${n.base}${n.prefixo}${"1".padStart(n.digitos, "0")}.pdf` : "0001.pdf";
+  if (px === "tr") $("tr-nomear").disabled = !pastaEscolhida || !n.base;
+}
+for (const px of ["pr", "tr"]) for (const c of ["base", "prefixo", "digitos"]) $(`${px}-${c}`).addEventListener("input", () => exemploNome(px));
+
 // === Início › Preparar um Word ================================================================
 let docxEscolhido = null;
 let preparado = null;
@@ -465,6 +474,8 @@ $("pr-escolher").addEventListener("click", async () => {
   if (!c) return;
   docxEscolhido = c;
   $("pr-docx").textContent = c.split("/").pop();
+  $("pr-base").value = c.split("/").pop().replace(/\.docx$/i, "") + "_";
+  exemploNome("pr");
   $("pr-docx").title = c;
   $("pr-depois").hidden = true;
   resultado("pr-resultado", "");
@@ -474,7 +485,8 @@ $("pr-ir").addEventListener("click", async () => {
   $("pr-ir").disabled = true;
   $("pr-depois").hidden = true;
   resultado("pr-resultado", "Preparando… um capítulo leva de 15 segundos a 1 minuto.");
-  const r = await pedido({ cmd: "preparar", docx: docxEscolhido, padrao: $("pr-padrao").value });
+  const n = nomeacao("pr");
+  const r = await pedido({ cmd: "preparar", docx: docxEscolhido, padrao: $("pr-padrao").value, nomeacao: n.base ? n : null });
   atualizarBotoes();
   if (r.erro) return resultado("pr-resultado", `Não foi preparado: ${r.erro}`, "erro");
   preparado = r;
@@ -489,11 +501,16 @@ $("pr-finder").addEventListener("click", () => preparado && pedido({ cmd: "mostr
 
 // === Início › Trocar o padrão de um livro =====================================================
 let pastaEscolhida = null;
+exemploNome("pr");
+exemploNome("tr");
 $("tr-escolher").addEventListener("click", async () => {
   const c = await tauri.core.invoke("escolher", { tipo: "pasta" });
   if (!c) return;
   pastaEscolhida = c;
   $("tr-pasta").textContent = c.split("/").filter(Boolean).pop();
+  $("tr-base").value = c.split("/").filter(Boolean).pop().replace(/^equacoes$/, "").replace(/_EqPress$/, "") + "_";
+  resultado("tr-nomear-resultado", "");
+  exemploNome("tr");
   $("tr-pasta").title = c;
   resultado("tr-resultado", "");
   atualizarBotoes();
@@ -512,7 +529,29 @@ $("tr-ir").addEventListener("click", async () => {
   resultado("tr-resultado", msg, r.com_erro.length || fora.length ? "erro" : "ok");
 });
 
+$("tr-nomear").addEventListener("click", async () => {
+  $("tr-nomear").disabled = true;
+  const r = await pedido({ cmd: "nomear", pasta: pastaEscolhida, ...nomeacao("tr") });
+  exemploNome("tr");
+  if (r.erro) return resultado("tr-nomear-resultado", r.erro, "erro");
+  resultado("tr-nomear-resultado", `${r.equacoes} vínculos com nome próprio (ex.: ${r.exemplo}.pdf). No InDesign, rode “Vincular e alinhar equações”.`, "ok");
+});
+
 // === Padrões dos livros: ficha com prova ao vivo ==============================================
+// cores básicas do MathType → CMYK do padrão (mesma ordem e nomes de biblioteca.ORIGEM)
+const ORIGEM = {
+  red: ["Vermelho", [0, 100, 100, 0]], blue: ["Azul", [100, 60, 0, 0]], green: ["Verde", [100, 0, 100, 0]],
+  magenta: ["Magenta", [0, 100, 0, 0]], cyan: ["Ciano", [100, 0, 0, 0]], orange: ["Laranja", [0, 60, 100, 0]],
+  purple: ["Roxo", [60, 100, 0, 0]], yellow: ["Amarelo", [0, 0, 100, 0]],
+};
+for (const [k, [nome]] of Object.entries(ORIGEM)) {
+  const d = document.createElement("div");
+  d.className = "cmyk";
+  d.innerHTML = `<span class="nome-origem">${nome}</span>` + ["Ciano", "Magenta", "Amarelo", "Preto"]
+    .map((c, i) => `<input id="pd-o-${k}-${i}" type="number" min="0" max="100" aria-label="${nome}: ${c}">`).join("");
+  $("pd-origem").appendChild(d);
+}
+
 function preencherFicha(c) {
   $("pd-nome").value = c.nome || "";
   $("pd-familia").value = c.familia || "Calibri";
@@ -527,6 +566,8 @@ function preencherFicha(c) {
   $("pd-eps").checked = (c.extras || []).includes("eps");
   $("pd-emf").checked = (c.extras || []).includes("emf");
   $("pd-especial").hidden = (c.cor || "preto") !== "especial";
+  $("pd-origem").hidden = (c.cor || "preto") === "especial";
+  for (const [k, [, inicial]] of Object.entries(ORIGEM)) (c.origem?.[k] || inicial).forEach((v, i) => { $(`pd-o-${k}-${i}`).value = v; });
 }
 
 function lerFicha() {
@@ -537,6 +578,7 @@ function lerFicha() {
     alternativa: ["pd-c", "pd-m", "pd-y", "pd-k"].map((id) => parseFloat($(id).value) || 0),
     sobreimpressao: $("pd-sobre").checked,
     extras: [$("pd-eps").checked && "eps", $("pd-emf").checked && "emf"].filter(Boolean),
+    origem: Object.fromEntries(Object.keys(ORIGEM).map((k) => [k, [0, 1, 2, 3].map((i) => parseFloat($(`pd-o-${k}-${i}`).value) || 0)])),
   };
 }
 
@@ -564,6 +606,7 @@ $("pd-novo").addEventListener("click", () => {
 let esperaPadrao = null;
 $("pd-ficha").addEventListener("input", () => {
   $("pd-especial").hidden = document.querySelector('input[name="pd-cor"]:checked').value !== "especial";
+  $("pd-origem").hidden = !$("pd-especial").hidden;
   clearTimeout(esperaPadrao);
   esperaPadrao = setTimeout(provaPadraoUma, 600);
 });

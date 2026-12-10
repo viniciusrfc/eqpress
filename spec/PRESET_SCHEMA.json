@@ -84,6 +84,7 @@
         },
         "padrao": { "type": "string", "description": "Nome de uma cor em 'definicoes' usada por todas as categorias sem 'cor' própria." },
         "destaque": { "type": "string", "description": "Cor aplicada quando a equação de origem tem cor não-preta (MTEF COLOR_DEF). Ausente = ignora a cor de origem." },
+        "por_origem": { "type": "object", "description": "Cor de cada cor básica vinda do MathType (vermelho, azul…) → nome em 'definicoes'. A cor de origem é reconhecida pela cor básica mais próxima (conversor.CORES_BASE). Cor sem entrada aqui usa 'destaque'.", "propertyNames": { "enum": ["red", "green", "blue", "cyan", "magenta", "yellow", "orange", "purple"] }, "additionalProperties": { "type": "string" } },
         "sobreimpressao": { "type": "boolean", "default": true, "description": "Grava overprint (OP/op/OPM 1) no PDF da equação para tintas de preto 100 % K." }
       }
     },

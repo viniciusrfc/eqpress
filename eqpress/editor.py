@@ -144,13 +144,13 @@ def salvar(json_path, latex, ajustes=None, mathml=None):
     return {"ok": True, "metricas": s.metricas()}
 
 
-def preparar(docx, padrao_arquivo):
+def preparar(docx, padrao_arquivo, nomeacao=None):
     """Tela Início › Preparar um Word: o mesmo que o Testar EqPress.command."""
     from .lote import estilizar
     from .prova import gerar
     docx = Path(docx)
     pasta = docx.with_name(docx.stem + "_EqPress")
-    rel = estilizar(docx, padrao_arquivo, pasta)
+    rel = estilizar(docx, padrao_arquivo, pasta, nomeacao)
     pagina = gerar(docx, pasta, rel)
     return {"pasta": str(pasta), "conferir": str(pagina), "word": str(pasta / rel["docx_saida"]),
             "editavel": str(pasta / rel["docx_editavel"]), "equacoes": rel["equacoes"], "pdfs": rel["pdfs"],
@@ -200,7 +200,12 @@ def atender(q):
         elif q["cmd"] == "instalar_scripts":
             r = instalar_scripts()
         elif q["cmd"] == "preparar":
-            r = preparar(q["docx"], q["padrao"])
+            r = preparar(q["docx"], q["padrao"], q.get("nomeacao"))
+        elif q["cmd"] == "nomear":  # nomes de vínculo exclusivos numa pasta _EqPress
+            from .lote import definir_nomes
+            pasta = Path(q["pasta"])
+            r = definir_nomes(pasta.parent if pasta.name == "equacoes" else pasta,
+                              q["base"], q.get("prefixo", "Eq"), q.get("digitos", 3))
         elif q["cmd"] == "trocar":
             r = trocar(q["pasta"], q["padrao"])
         elif q["cmd"] == "mostrar":  # abre no app padrão do Mac (ou revela no Finder)

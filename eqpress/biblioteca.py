@@ -14,6 +14,11 @@ from . import renderizador as R
 PASTA = P.DADOS / "Padrões"
 EXEMPLOS = [P.RECURSOS / "spec/exemplos/exemplo_atual_v1.json", P.RECURSOS / "spec/exemplos/exemplo_resolucao_v1.json"]
 PRETO_100K = {"modelo": "cmyk", "valores": [0, 0, 0, 100]}
+# cores básicas do MathType (conversor.CORES_BASE) → nome no padrão e CMYK inicial (PRESET cores.por_origem)
+ORIGEM = {"red": ("Vermelho", [0, 100, 100, 0]), "blue": ("Azul", [100, 60, 0, 0]),
+          "green": ("Verde", [100, 0, 100, 0]), "magenta": ("Magenta", [0, 100, 0, 0]),
+          "cyan": ("Ciano", [100, 0, 0, 0]), "orange": ("Laranja", [0, 60, 100, 0]),
+          "purple": ("Roxo", [60, 100, 0, 0]), "yellow": ("Amarelo", [0, 0, 100, 0])}
 
 
 def _slug(texto):
@@ -45,7 +50,14 @@ def campos(p):
         "tinta": cor.get("nome", ""), "alternativa": cor.get("alternativa_cmyk", [0, 100, 0, 0]),
         "sobreimpressao": bool(p["cores"].get("sobreimpressao", True)),
         "extras": p["saida"].get("extras", []),
+        "origem": {k: _cmyk_origem(p, k) for k in ORIGEM},
     }
+
+
+def _cmyk_origem(p, k):
+    nome = p["cores"].get("por_origem", {}).get(k)
+    c = p["cores"]["definicoes"].get(nome or "", {})
+    return c["valores"] if c.get("modelo") == "cmyk" else ORIGEM[k][1]
 
 
 def montar(c, base=None):
@@ -62,8 +74,13 @@ def montar(c, base=None):
         p["cores"] = {"definicoes": {nome: cor}, "padrao": nome, "destaque": nome,
                       "sobreimpressao": bool(c.get("sobreimpressao", True))}
     else:
-        p["cores"] = {"definicoes": {"Preto 100K": PRETO_100K, "Destaque": {"modelo": "cmyk", "valores": [0, 100, 100, 0]}},
-                      "padrao": "Preto 100K", "destaque": "Destaque", "sobreimpressao": bool(c.get("sobreimpressao", True))}
+        defs = {"Preto 100K": PRETO_100K, "Destaque": {"modelo": "cmyk", "valores": [0, 100, 100, 0]}}
+        origem = c.get("origem") or {}
+        for k, (nome, inicial) in ORIGEM.items():
+            defs[nome] = {"modelo": "cmyk", "valores": [min(100.0, max(0.0, float(v))) for v in origem.get(k, inicial)]}
+        p["cores"] = {"definicoes": defs, "padrao": "Preto 100K", "destaque": "Destaque",
+                      "por_origem": {k: nome for k, (nome, _) in ORIGEM.items()},
+                      "sobreimpressao": bool(c.get("sobreimpressao", True))}
     p["saida"] = {**p["saida"], "formato": "pdf", "extras": sorted(set(c.get("extras") or []))}
     p.pop("baseado_em", None)
     titulo = c["nome"].strip() or f"{c['familia']} {c['corpo']:g} pt"

@@ -124,8 +124,25 @@ function alinhar(fr, prof) {
     return (fr.geometricBounds[2] - baselineDaLinha(ch)) - prof;
 }
 
+// equacoes/nomes.txt (EQ-0001=MAT6_CAP03_Eq001 por linha): nomes de vínculo exclusivos do livro.
+// Sem o arquivo, cada equação se chama NNNN.
+function lerNomes(pasta) {
+    var mapa = {}, f = File(pasta + "/nomes.txt");
+    if (!f.exists) return mapa;
+    f.encoding = "UTF-8";
+    f.open("r");
+    var linhas = f.read().split(/\r?\n/);
+    f.close();
+    for (var i = 0; i < linhas.length; i++) {
+        var k = linhas[i].indexOf("=");
+        if (k > 0) mapa[linhas[i].substr(0, k)] = linhas[i].substr(k + 1);
+    }
+    return mapa;
+}
+
 function processar(doc, pasta, res) {
     var estilo = estiloEquacao(doc);
+    var nomes = lerNomes(pasta);
     var vistos = {};
     var graficos = doc.allGraphics;
     for (var i = 0; i < graficos.length; i++) {
@@ -135,7 +152,7 @@ function processar(doc, pasta, res) {
         if (!id) continue;
         if (vistos[id]) res.duplicadas.push(id);
         vistos[id] = true;
-        var n = id.substr(3);
+        var n = nomes[id] || id.substr(3);
         var pdf = File(pasta + "/" + n + ".pdf");
         var json = File(pasta + "/" + n + ".json");
         if (!pdf.exists || !json.exists) {
