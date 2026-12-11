@@ -1,7 +1,16 @@
 // EqPress — Editar equação selecionada (INDESIGN §5, EDITOR ED-20).
 // Selecione a equação (o quadro ou a imagem) e rode: o editor EqPress abre nela. Depois de salvar
 // no editor, rode "EqPress - Vincular e alinhar equações" para atualizar o PDF e a baseline.
+// Num EPS do MathType (livro montado sem o EqPress) o editor salva no próprio EPS: basta atualizar o vínculo.
 #target indesign
+
+function epsComEquacao(f) {
+    f.encoding = "BINARY";
+    if (!f.open("r")) return false;
+    var t = f.read();
+    f.close();
+    return t.indexOf("%MathType!MTEF!") >= 0 || t.indexOf("%EqPress!") >= 0;
+}
 
 (function () {
     if (app.documents.length === 0 || app.selection.length !== 1) {
@@ -19,12 +28,18 @@
         return;
     }
     var pdf = File(link.filePath);
-    var json = File(pdf.fsName.replace(/\.pdf$/i, ".json"));
-    if (!/\.pdf$/i.test(pdf.name) || !json.exists) {
-        alert("Esta imagem não é uma equação do EqPress (não achei " + json.fsName + ").");
-        return;
+    var json = File(pdf.fsName.replace(/\.(pdf|eps)$/i, ".json"));  // vínculo PDF ou EPS (saida.vinculo)
+    var alvo = json;
+    if (!/\.(pdf|eps)$/i.test(pdf.name) || !json.exists) {
+        // EPS avulso (do MathType ou já salvo pelo EqPress): o editor abre e salva no próprio EPS
+        if (/\.eps$/i.test(pdf.name) && pdf.exists && epsComEquacao(pdf)) {
+            alvo = pdf;
+        } else {
+            alert("Esta imagem não é uma equação do EqPress nem um EPS do MathType.");
+            return;
+        }
     }
-    var url = "eqpress://editar?arquivo=" + encodeURIComponent(json.fsName);
+    var url = "eqpress://editar?arquivo=" + encodeURIComponent(alvo.fsName);
     if ($.os.indexOf("Windows") >= 0) {
         // Windows: o shell entrega o link ao EqPress (o esquema eqpress:// é registrado pelo app)
         app.doScript('CreateObject("WScript.Shell").Run "' + url + '"', ScriptLanguage.VISUAL_BASIC);

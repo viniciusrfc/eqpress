@@ -1,5 +1,25 @@
 # CHANGELOG
 
+## 2026-12-11
+
+- EPS avulso, como no MathType: o editor abre um EPS do MathType (Abrir… ou "Editar equação selecionada" no InDesign), com a fonte, o corpo e os espaçamentos das preferências do próprio MathType, e salva no mesmo arquivo. A equação fica gravada dentro do EPS e o anterior vai para `.historico/`. Fonte do MathType que não está no Mac: a escolha feita em Ajuste fica lembrada.
+
+- Fontes podem ser escolhidas pelo nome de família antigo (ex.: "Poliedro Nova Lt"), o que permite usar faces Light e Medium num padrão.
+- **EPS do MathType em livro já montado.** "Preparar equações do documento" agora também copia os EPS
+  salvos pelo MathType (vinculados ou incorporados); EPS sem a equação dentro (figuras, Illustrator)
+  ficam como estão. O EqPress lê a equação do comentário `%MathType!MTEF!` do EPS (alfabeto
+  a-z A-Z 0-9 + 2 caracteres do cabeçalho, 6 bits do menos para o mais significativo, soma de 16 bits
+  conferida). 11 de 11 EPS reais do MathType 7.4.4 convertidos.
+- **Livro reaproveitado mantém os nomes dos vínculos.** "Preparar equações do documento" anota o nome
+  de cada vínculo em `originais/vinculos.txt`, e o PDF novo sai com o mesmo nome
+  (`FIS_GAB_001.eps` → `FIS_GAB_001.pdf`). Vínculo repetido ganha `_2`. Em Trocar o padrão,
+  "Renomear vínculos" com o nome em branco volta aos nomes originais.
+- **Vincular EPS em vez de PDF** (`saida.vinculo: "eps"`, opção na ficha do padrão): o EPS sai junto
+  com a mesma cor, a sobreimpressão e a caixa do PDF, e "Vincular e alinhar" e "Editar equação
+  selecionada" passam a trabalhar com ele.
+- **Fonte de símbolos MathSymbol_JSD** (estilo Mathematical Pi, em que "5" desenha "=" e "p" desenha
+  π): os caracteres são traduzidos para o símbolo que a fonte desenha (`conversor.PI_JSD`).
+
 ## 2026-12-10
 - 0.2.0: **nomes de vínculo exclusivos.** Para editoras que guardam o pacote numa plataforma sem pastas: cada
   equação pode se chamar `<nome><prefixo><001>` (ex.: `MAT6_CAP03_Eq001.pdf`) desde a P1. Em Preparar

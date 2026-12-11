@@ -3,6 +3,7 @@
 O LaTeX usa só o subconjunto que renderiza igual em LaTeX, MathJax 3 e KaTeX (ED-04, CA-17).
 Nada é descartado em silêncio: o que não tem tradução exata vira aviso (CA-13).
 """
+import re
 from dataclasses import dataclass, field
 
 from lxml import etree
@@ -691,11 +692,63 @@ class MathML:
         raise M.NaoSuportada(f"template seletor {sel}")
 
 
+# Fontes "pi" (estilo Mathematical Pi): o desenho não é o da letra digitada ("5" desenha "=", "p"
+# desenha π). Fonte: AMOSTRA:MathSymbol_JSD-Regular.otf e MathSymbol_TrueType_JSD (livro de Física
+# reaproveitado, 2026-12-10), glifos conferidos um a um numa tabela desenhada. Sem entrada = mantém
+# o caractere e avisa.
+FONTES_PI = re.compile(r"MathSymbol.*JSD", re.I)
+PI_JSD = {
+    "!": "!", "#": "∢", "$": "$", "&": "⊥", "(": "(", ")": ")", "*": "∡", ",": "⩽", ".": "⩾",
+    "/": "∥", "0": "∅", "1": "+", "2": "−", "3": "×", "4": "÷", "5": "=", "6": "±", "7": "∓",
+    "8": "′", "9": "″", ":": ":", ";": "∠", "<": "<", "=": "≠", ">": ">", "?": "·", "@": "⊥",
+    "A": "ℏ", "B": "b", "C": "ℂ", "D": "Δ", "F": "f", "G": "g", "H": "h", "J": "j", "K": "k",
+    "L": "ℓ", "M": "m", "N": "ℕ", "P": "Π", "Q": "ℚ", "R": "ℝ", "S": "Σ", "T": "T", "U": "Θ",
+    "V": "Ω", "W": "⊙", "X": "⇕", "Y": "⊗", "Z": "ℤ", "[": "[", "\\": "∀", "]": "]", "^": "⇔",
+    "_": "∴", "a": "α", "b": "β", "d": "δ", "e": "ϵ", "f": "ϕ", "g": "γ", "h": "η", "i": "ζ",
+    "j": "φ", "k": "∦", "l": "λ", "m": "μ", "n": "△", "o": "∘", "p": "π", "q": "∂", "r": "ρ",
+    "s": "σ", "t": "τ", "u": "θ", "v": "ε", "w": "ω", "x": "⇑", "y": "⇓", "z": "⇐", "{": "{",
+    "|": "|", "}": "}", "~": "⇒"}
+
+
+def _nome_fonte(eq, tf):
+    """Nome da fonte de um caractere: estilo explícito (tf < 0) ou o estilo das preferências."""
+    try:
+        if tf < 0:
+            return eq.fontes[eq.estilos_fonte[-tf - 1][0] - 1][1]
+        e = eq.prefs["estilos"][tf - 1] if eq.prefs else None
+        return eq.fontes[e[0] - 1][1] if e else ""
+    except (IndexError, TypeError):
+        return ""
+
+
+def _traduzir_fontes_pi(eq, no, avisos):
+    """Troca os caracteres das FONTES_PI pelo símbolo que eles desenham, no estilo certo
+    (grego minúsculo 4, maiúsculo 5, letra 3, símbolo 6)."""
+    if isinstance(no, M.Car):
+        if no.cod is None or no.cod > 0x7E or not FONTES_PI.search(_nome_fonte(eq, no.tf)):
+            return
+        ch = PI_JSD.get(chr(no.cod))
+        if ch is None:
+            avisos.append(f"símbolo {chr(no.cod)!r} da fonte {_nome_fonte(eq, no.tf)} sem tradução")
+            return
+        no.cod = ord(ch)
+        no.tf = 4 if "α" <= ch <= "ω" or ch == "ϵ" or ch == "ϕ" else 5 if "Α" <= ch <= "Ω" else \
+            3 if ch.isascii() and ch.isalpha() else 6
+        return
+    for k in ("itens", "filhos", "linhas", "celulas"):
+        for x in getattr(no, k, None) or []:
+            if x is not None:
+                _traduzir_fontes_pi(eq, x, avisos)
+
+
 def converter(mtef: bytes) -> Resultado:
     """MTEF → Resultado. Nunca levanta exceção: erro vai para Resultado.erro (CA-13)."""
     try:
         eq = M.ler(mtef)
+        avisos_pi = []
+        _traduzir_fontes_pi(eq, eq.raiz, avisos_pi)
         lx = Latex(eq)
+        lx.avisos += avisos_pi
         latex = lx.no(eq.raiz)
         mathml = MathML(eq).documento(eq.raiz)
         return Resultado(latex, mathml, lx.avisos)

@@ -58,10 +58,33 @@ def _gravar_nomes(pasta, mapa):
     (eqdir / "nomes.txt").write_text("".join(f"{i}={n}\n" for i, n in sorted(mapa.items())), encoding="utf-8")
 
 
-def definir_nomes(pasta, base, prefixo="Eq", digitos=3):
+def nomes_originais(pasta):
+    """originais/vinculos.txt (gravado por "Preparar equações do documento"): EQ-0001=<nome do
+    vínculo no InDesign, sem extensão>. Livro reaproveitado mantém a nomenclatura dos vínculos:
+    FIS_GAB_001.eps vira FIS_GAB_001.pdf. O mesmo vínculo usado duas vezes ganha _2, _3…"""
+    arq = Path(pasta) / "originais" / "vinculos.txt"
+    if not arq.exists():
+        return {}
+    mapa, usados = {}, set()
+    for ln in arq.read_text(encoding="utf-8").splitlines():
+        if "=" not in ln:
+            continue
+        i, nome = ln.strip().split("=", 1)
+        nome = "".join("_" if ch in INVALIDOS else ch for ch in nome.strip()) or i.removeprefix("EQ-")
+        final, k = nome, 2
+        while final.lower() in usados:
+            final, k = f"{nome}_{k}", k + 1
+        usados.add(final.lower())
+        mapa[i] = final
+    return mapa
+
+
+def definir_nomes(pasta, base=None, prefixo="Eq", digitos=3):
     """Dá nomes de vínculo exclusivos a uma pasta _EqPress (nova ou já montada): grava nomes.txt e
-    renomeia JSON/PDF/EPS/EMF. Confere tudo antes de mexer em qualquer arquivo. Depois, no
-    InDesign, "Vincular e alinhar" troca os vínculos pelos nomes novos."""
+    renomeia JSON/PDF/EPS/EMF. Sem `base`, usa os nomes dos vínculos originais (nomes_originais).
+    Confere tudo antes de mexer em qualquer arquivo. Depois, no InDesign, "Vincular e alinhar" troca
+    os vínculos pelos nomes novos."""
+    import glob
     pasta = Path(pasta)
     eqdir = pasta / "equacoes"
     atual = {}  # id → nome atual (stem do JSON)
@@ -71,18 +94,28 @@ def definir_nomes(pasta, base, prefixo="Eq", digitos=3):
         atual.setdefault(f"EQ-{o.stem}", None)  # ainda não importada: só entra no mapa
     if not atual:
         raise R.ErroRender("Nenhuma equação nesta pasta.")
-    novo = montar_nomes(atual, base, prefixo, digitos)
+    if base is None:
+        orig = nomes_originais(pasta)
+        if not orig:
+            raise R.ErroRender("Esta pasta não tem os nomes dos vínculos originais. Rode de novo "
+                               "\"EqPress - Preparar equações do documento\" no InDesign.")
+        novo = {i: orig.get(i) or i.removeprefix("EQ-") for i in atual}
+    else:
+        novo = montar_nomes(atual, base, prefixo, digitos)
     trocas = []
     for i, velho in atual.items():
         if velho is None or velho == novo[i]:
             continue
-        for arq in eqdir.glob(f"{velho}.*"):
-            alvo = eqdir / (novo[i] + arq.suffix)
-            if alvo.exists():
-                raise R.ErroRender(f"Já existe {alvo.name} na pasta equacoes.")
-            trocas.append((arq, alvo))
-    for arq, alvo in trocas:
-        arq.rename(alvo)
+        for arq in eqdir.glob(glob.escape(velho) + ".*"):
+            trocas.append((arq, eqdir / (novo[i] + arq.suffix)))
+    origens = {a for a, _ in trocas}
+    for _, alvo in trocas:
+        if alvo.exists() and alvo not in origens:
+            raise R.ErroRender(f"Já existe {alvo.name} na pasta equacoes.")
+    # duas etapas: troca de nomes entre equações (A↔B) não pisa em nenhum arquivo
+    meio = [(arq.rename(arq.with_name(f".eqpress-{k}{arq.suffix}")), alvo) for k, (arq, alvo) in enumerate(trocas)]
+    for tmp, alvo in meio:
+        tmp.rename(alvo)
     _gravar_nomes(pasta, novo)
     return {"ok": True, "equacoes": len(novo), "renomeados": len(trocas),
             "exemplo": next(iter(sorted(novo.values())))}
@@ -178,19 +211,22 @@ def renderizar_json(json_path, preset_path):
 
 def importar_originais(pasta):
     """Livro montado sem o EqPress: o script "Preparar equações do documento" copia cada WMF do
-    InDesign para originais/NNNN.wmf. Aqui o MTEF de cada um vira equacoes/NNNN.json (LaTeX);
+    InDesign para originais/NNNN.wmf ou .eps. Aqui o MTEF de cada um vira equacoes/NNNN.json (LaTeX);
     o PDF sai no reestilizar. Já importadas (JSON existe) ficam como estão. Devolve os erros."""
-    from .extrator import mtef_de_wmf
+    from .extrator import mtef_de_eps, mtef_de_wmf
     pasta = Path(pasta)
     eqdir = pasta / "equacoes"
     eqdir.mkdir(exist_ok=True)
+    if not (eqdir / "nomes.txt").exists() and nomes_originais(pasta):
+        _gravar_nomes(pasta, nomes_originais(pasta))  # livro reaproveitado: mantém os nomes dos vínculos
     mapa = nomes(pasta)
     erros = []
-    for orig in sorted((pasta / "originais").glob("*.wmf")):
+    origs = sorted([*(pasta / "originais").glob("*.wmf"), *(pasta / "originais").glob("*.eps")])
+    for orig in origs:
         j = eqdir / f"{nome_de(mapa, 'EQ-' + orig.stem)}.json"
         if j.exists():
             continue
-        mtef = mtef_de_wmf(orig.read_bytes())
+        mtef = (mtef_de_eps if orig.suffix.lower() == ".eps" else mtef_de_wmf)(orig.read_bytes())
         c = converter(mtef) if mtef else None
         erro = "imagem sem MathType (não é equação?)" if not mtef else c.erro and f"não suportada: {c.erro}"
         _json(j, {

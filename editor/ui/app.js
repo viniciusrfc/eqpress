@@ -289,7 +289,8 @@ async function abrir(caminho) {
   $("eq-id").textContent = r.id;
   // "pasta do livro › 0042": o caminho inteiro fica na dica
   const partes = caminho.split("/");
-  $("arquivo").textContent = `${partes.at(-3) || ""} › ${partes.at(-1).replace(/\.json$/, "")}`;
+  const eps = /\.eps$/i.test(caminho);  // EPS avulso: salva no próprio arquivo, como o MathType
+  $("arquivo").textContent = `${partes.at(eps ? -2 : -3) || ""} › ${partes.at(-1).replace(/\.json$/, "")}`;
   $("arquivo").title = caminho;
   $("tinta").textContent = r.cor || "";
   mostrarAjustes(estado.ajustes);
@@ -300,6 +301,7 @@ async function abrir(caminho) {
   marcarSalvo(true);
   campo.focus();
   atualizarPreviaUma();
+  if (r.avisos && r.avisos.length) mostrarEstado(r.avisos.join(" "), "erro");
 }
 
 function marcarAlterado() {
@@ -337,7 +339,8 @@ async function salvar() {
   estado.alterado = false;
   estado.original = latexTxt.value;
   marcarSalvo(true);
-  mostrarEstado(r.sem_mudancas ? "Nada mudou. O PDF continua o mesmo." :
+  mostrarEstado(r.sem_mudancas ? "Nada mudou. O arquivo continua o mesmo." : r.eps ?
+    "Salvo no EPS. No InDesign, atualize o vínculo no painel Vínculos." :
     "Salvo. No InDesign, rode “Vincular e alinhar equações” para atualizar.", "ok");
 }
 
@@ -457,8 +460,9 @@ async function carregarPadroes(selecionar) {
 const nomeacao = (px) => ({ base: $(`${px}-base`).value.trim(), prefixo: $(`${px}-prefixo`).value.trim(), digitos: +$(`${px}-digitos`).value });
 function exemploNome(px) {
   const n = nomeacao(px);
-  $(`${px}-exemplo`).textContent = n.base ? `${n.base}${n.prefixo}${"1".padStart(n.digitos, "0")}.pdf` : "0001.pdf";
-  if (px === "tr") $("tr-nomear").disabled = !pastaEscolhida || !n.base;
+  const vazio = px === "tr" ? "nome original de cada vínculo (livro montado sem o EqPress)" : "0001.pdf";
+  $(`${px}-exemplo`).textContent = n.base ? `${n.base}${n.prefixo}${"1".padStart(n.digitos, "0")}.pdf` : vazio;
+  if (px === "tr") $("tr-nomear").disabled = !pastaEscolhida;
 }
 for (const px of ["pr", "tr"]) for (const c of ["base", "prefixo", "digitos"]) $(`${px}-${c}`).addEventListener("input", () => exemploNome(px));
 
@@ -508,7 +512,7 @@ $("tr-escolher").addEventListener("click", async () => {
   if (!c) return;
   pastaEscolhida = c;
   $("tr-pasta").textContent = c.split("/").filter(Boolean).pop();
-  $("tr-base").value = c.split("/").filter(Boolean).pop().replace(/^equacoes$/, "").replace(/_EqPress$/, "") + "_";
+  $("tr-base").value = "";
   resultado("tr-nomear-resultado", "");
   exemploNome("tr");
   $("tr-pasta").title = c;
@@ -564,6 +568,7 @@ function preencherFicha(c) {
   ["pd-c", "pd-m", "pd-y", "pd-k"].forEach((id, k) => { $(id).value = alt[k]; });
   $("pd-sobre").checked = c.sobreimpressao !== false;
   $("pd-eps").checked = (c.extras || []).includes("eps");
+  $("pd-vinculo-eps").checked = c.vinculo === "eps";
   $("pd-emf").checked = (c.extras || []).includes("emf");
   $("pd-especial").hidden = (c.cor || "preto") !== "especial";
   $("pd-origem").hidden = (c.cor || "preto") === "especial";
@@ -577,7 +582,8 @@ function lerFicha() {
     cor: document.querySelector('input[name="pd-cor"]:checked').value, tinta: $("pd-tinta").value,
     alternativa: ["pd-c", "pd-m", "pd-y", "pd-k"].map((id) => parseFloat($(id).value) || 0),
     sobreimpressao: $("pd-sobre").checked,
-    extras: [$("pd-eps").checked && "eps", $("pd-emf").checked && "emf"].filter(Boolean),
+    extras: [($("pd-eps").checked || $("pd-vinculo-eps").checked) && "eps", $("pd-emf").checked && "emf"].filter(Boolean),
+    vinculo: $("pd-vinculo-eps").checked ? "eps" : "pdf",
     origem: Object.fromEntries(Object.keys(ORIGEM).map((k) => [k, [0, 1, 2, 3].map((i) => parseFloat($(`pd-o-${k}-${i}`).value) || 0)])),
   };
 }

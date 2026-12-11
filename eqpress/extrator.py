@@ -155,6 +155,34 @@ def mtef_de_wmf(dados):
     return b""
 
 
+def mtef_de_eps(dados):
+    """MTEF de um EPS salvo pelo MathType (Arquivo › Salvar como EPS), que guarda a equação como texto
+    em comentários: `%MathType!MTEF!1!1!+-`, linhas `%<texto>` e no fim `!<soma hex>!`. Os dois
+    caracteres depois do 3º "!" completam o alfabeto a-z A-Z 0-9; cada caractere vale 6 bits, lidos
+    do bit menos significativo para o mais, e os bytes saem na mesma ordem. A soma é a dos bytes em
+    16 bits. Fonte: AMOSTRA:EPS do MathType 7.4.4 (livro de Física reaproveitado, 2026-12-10), 11 de
+    11 com soma certa e cabeçalho MTEF v5. EPS sem a equação (ex.: salvo pelo Illustrator) → b""."""
+    m = re.search(rb"%MathType!MTEF!\d+!\d+!(..)\r?\n(.*?)!([0-9A-Fa-f]+)!", dados, re.S)
+    if not m:
+        return b""
+    alfabeto = b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789" + m.group(1)
+    texto = re.sub(rb"\r?\n%", b"", m.group(2)).lstrip(b"%")
+    saida, acc, nbits = bytearray(), 0, 0
+    for c in texto:
+        v = alfabeto.find(bytes([c]))
+        if v < 0:
+            return b""
+        acc |= v << nbits
+        nbits += 6
+        while nbits >= 8:
+            saida.append(acc & 0xFF)
+            acc >>= 8
+            nbits -= 8
+    if sum(saida) & 0xFFFF != int(m.group(3), 16) or saida[:1] != b"\x05":
+        return b""
+    return bytes(saida)
+
+
 ASSINATURA_DS = b"Design Science, Inc.\x00"
 PT_POR = {"pt": 1, "in": 72, "cm": 72 / 2.54, "mm": 72 / 25.4, "pc": 12, "px": 0.75}
 

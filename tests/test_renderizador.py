@@ -289,3 +289,20 @@ def test_cores_por_origem(tmp_path):
     assert any(op == "scn" for op, _ in ops)
     nomes_cs = [str(cs[1]) for cs in pg.Resources.ColorSpace.values()]
     assert nomes_cs == ["/PANTONE 300 C"]
+
+
+def test_vinculo_eps(tmp_path):
+    """saida.vinculo = eps: o EPS sai junto, só no preto, com sobreimpressão e a caixa do PDF."""
+    p = R.carregar_preset(PRESET)
+    p.pop("baseado_em", None)
+    p["saida"] = {**p["saida"], "extras": [], "vinculo": "eps"}
+    arq = tmp_path / "p.json"
+    arq.write_text(json.dumps(p, ensure_ascii=False), encoding="utf-8")
+    p = R.carregar_preset(arq)
+    assert "eps" in p["saida"]["extras"]
+    s = R.renderizar("EQ-0001", r"y=\frac{x^{2}}{16}+1", p, tmp_path)
+    eps = (tmp_path / "0001.eps").read_bytes()
+    assert s.erro is None and b"/OP true" in eps
+    with pikepdf.open(s.pdf) as d:
+        caixa = [float(v) for v in d.pages[0].MediaBox]
+    assert b"%%%%HiResBoundingBox: %.6f %.6f %.6f %.6f" % tuple(caixa) in eps

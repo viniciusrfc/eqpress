@@ -94,7 +94,7 @@ async fn pedido(app: tauri::AppHandle, q: Value, estado: tauri::State<'_, Estado
 async fn escolher(app: tauri::AppHandle, tipo: String, sugestao: Option<String>) -> Option<String> {
     let d = app.dialog().file();
     let r = match tipo.as_str() {
-        "equacao" => d.set_title("Abrir equação do EqPress").add_filter("Equação EqPress", &["json"]).blocking_pick_file(),
+        "equacao" => d.set_title("Abrir equação (EqPress ou EPS do MathType)").add_filter("Equação", &["json", "eps"]).blocking_pick_file(),
         "docx" => d.set_title("Escolha o Word com as equações do MathType").add_filter("Word", &["docx"]).blocking_pick_file(),
         "pasta" => d.set_title("Escolha a pasta _EqPress do livro").blocking_pick_folder(),
         "padrao" => d.set_title("Importar padrão").add_filter("Padrão EqPress", &["json"]).blocking_pick_file(),

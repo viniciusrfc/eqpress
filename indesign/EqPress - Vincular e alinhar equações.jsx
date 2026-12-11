@@ -140,9 +140,21 @@ function lerNomes(pasta) {
     return mapa;
 }
 
+// padrao.json (ao lado de equacoes/) com "vinculo": "eps" → vincula o EPS; senão, o PDF
+function extensaoVinculo(pasta) {
+    var f = File(pasta.parent + "/padrao.json");
+    if (!f.exists) return "pdf";
+    f.encoding = "UTF-8";
+    f.open("r");
+    var t = f.read();
+    f.close();
+    return /"vinculo"\s*:\s*"eps"/.test(t) ? "eps" : "pdf";
+}
+
 function processar(doc, pasta, res) {
     var estilo = estiloEquacao(doc);
     var nomes = lerNomes(pasta);
+    var ext = extensaoVinculo(pasta);
     var vistos = {};
     var graficos = doc.allGraphics;
     for (var i = 0; i < graficos.length; i++) {
@@ -153,7 +165,7 @@ function processar(doc, pasta, res) {
         if (vistos[id]) res.duplicadas.push(id);
         vistos[id] = true;
         var n = nomes[id] || id.substr(3);
-        var pdf = File(pasta + "/" + n + ".pdf");
+        var pdf = File(pasta + "/" + n + "." + ext);
         var json = File(pasta + "/" + n + ".json");
         if (!pdf.exists || !json.exists) {
             res.faltando.push(id);

@@ -50,6 +50,7 @@ def campos(p):
         "tinta": cor.get("nome", ""), "alternativa": cor.get("alternativa_cmyk", [0, 100, 0, 0]),
         "sobreimpressao": bool(p["cores"].get("sobreimpressao", True)),
         "extras": p["saida"].get("extras", []),
+        "vinculo": p["saida"].get("vinculo", "pdf"),
         "origem": {k: _cmyk_origem(p, k) for k in ORIGEM},
     }
 
@@ -81,7 +82,9 @@ def montar(c, base=None):
         p["cores"] = {"definicoes": defs, "padrao": "Preto 100K", "destaque": "Destaque",
                       "por_origem": {k: nome for k, (nome, _) in ORIGEM.items()},
                       "sobreimpressao": bool(c.get("sobreimpressao", True))}
-    p["saida"] = {**p["saida"], "formato": "pdf", "extras": sorted(set(c.get("extras") or []))}
+    vinculo = "eps" if c.get("vinculo") == "eps" else "pdf"
+    extras = set(c.get("extras") or []) | ({"eps"} if vinculo == "eps" else set())
+    p["saida"] = {**p["saida"], "formato": "pdf", "extras": sorted(extras), "vinculo": vinculo}
     p.pop("baseado_em", None)
     titulo = c["nome"].strip() or f"{c['familia']} {c['corpo']:g} pt"
     p["nome"], p["titulo"] = _slug(titulo), titulo

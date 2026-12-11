@@ -138,8 +138,8 @@ sobreimpressão, que deixam o branco vazado sobre fundos de cor):
 3. No InDesign, rode **Vincular e alinhar**. As equações viram PDF 100K com sobreimpressão, alinhadas
    à linha de base.
 
-Só são convertidas as equações em WMF do MathType. EPS já salvos pelo Illustrator não guardam a
-equação e ficam como estão.
+São convertidas as equações em WMF do MathType e os EPS salvos pelo MathType. EPS salvos pelo
+Illustrator não guardam a equação e ficam como estão, assim como as figuras.
 
 **Correções de conteúdo** devem ser feitas pelo autor no MathType, no `_editavel.docx` ou no original.
 O EqPress cuida das etapas de diagramação e não grava objetos MathType.

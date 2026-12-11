@@ -19,6 +19,7 @@ from pathlib import Path
 
 from . import VERSAO
 from . import biblioteca as BIB
+from . import eps_avulso as EPS
 from . import padrao as PADRAO
 from . import plataforma as P
 from . import renderizador as R
@@ -85,6 +86,10 @@ def previa(latex, preset, ajustes=None):
 
 
 def abrir(json_path):
+    if EPS.eh_eps(json_path):  # EPS avulso (do MathType ou já salvo pelo EqPress)
+        r = EPS.abrir(json_path)
+        p = _carregar(r["preset"])
+        return {**r, "preset_nome": p["nome"], "cor": p["cores"]["padrao"], "padrao_livro": _resumo(p)}
     reg = json.loads(Path(json_path).read_text(encoding="utf-8"))
     return {"id": reg["id"], "latex": reg["fonte"]["latex"], "preset": str(preset_da_equacao(json_path)),
             "preset_nome": reg.get("preset"), "metricas": reg.get("metricas"),
@@ -103,6 +108,8 @@ def _resumo(p):
 def salvar(json_path, latex, ajustes=None, mathml=None):
     """mathml: vem do app, que já conferiu o LaTeX no KaTeX/MathJax; sem ele, confere pelo node."""
     json_path = Path(json_path).resolve()
+    if EPS.eh_eps(json_path):
+        return _salvar_eps(json_path, latex, ajustes, mathml)
     reg = json.loads(json_path.read_text(encoding="utf-8"))
     ajustes = _limpar(ajustes)
     if latex == reg["fonte"]["latex"] and ajustes == (reg.get("ajustes") or {}) \
@@ -142,6 +149,38 @@ def salvar(json_path, latex, ajustes=None, mathml=None):
     reg["editado_em"] = datetime.datetime.now().isoformat(timespec="seconds")
     json_path.write_text(json.dumps(reg, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return {"ok": True, "metricas": s.metricas()}
+
+
+def _salvar_eps(eps, latex, ajustes, mathml):
+    """Salva no próprio EPS (cópia do anterior em .historico/), com a equação gravada dentro dele."""
+    atual = EPS.abrir(eps)
+    ajustes = _limpar(ajustes)
+    if latex == atual["latex"] and ajustes == atual["ajustes"]:
+        return {"ok": True, "sem_mudancas": True}  # CA-E2: o EPS não é tocado (nem o do MathType)
+    if mathml is None:
+        erro, mathml = portavel(latex)
+        if erro:
+            return {"erro": erro}
+    base = _carregar(atual["preset"])
+    p = efetivo(atual["preset"], ajustes)
+    p["saida"] = {**p["saida"], "extras": ["eps"]}
+    with tempfile.TemporaryDirectory(prefix="eqpress-salvar-", dir=eps.parent) as tmp:
+        s = R.renderizar("EQ-0000", latex, p, tmp)
+        if s.erro:
+            return {"erro": s.erro}
+        erros = R.verificar_pdf(s.pdf, p)
+        if erros:
+            return {"erro": "separação: " + "; ".join(erros)}
+        novo = next(Path(tmp).glob("*.eps"))
+        EPS._gravar_marca(novo, {"v": 1, "latex": latex, "mathml": mathml, "ajustes": ajustes, "preset": base,
+                                 "editado_em": datetime.datetime.now().isoformat(timespec="seconds")})
+        hist = eps.parent / ".historico"
+        hist.mkdir(exist_ok=True)
+        shutil.copy2(eps, hist / f"{eps.stem}-{datetime.datetime.now():%Y%m%d-%H%M%S}.eps")
+        os.replace(novo, eps)
+    if atual["fontes_ausentes"] and ajustes.get("familia"):
+        EPS.lembrar_troca(atual["fontes_ausentes"], ajustes["familia"])
+    return {"ok": True, "metricas": s.metricas(), "eps": True}
 
 
 def preparar(docx, padrao_arquivo, nomeacao=None):
@@ -205,7 +244,7 @@ def atender(q):
             from .lote import definir_nomes
             pasta = Path(q["pasta"])
             r = definir_nomes(pasta.parent if pasta.name == "equacoes" else pasta,
-                              q["base"], q.get("prefixo", "Eq"), q.get("digitos", 3))
+                              q.get("base") or None, q.get("prefixo", "Eq"), q.get("digitos", 3))
         elif q["cmd"] == "trocar":
             r = trocar(q["pasta"], q["padrao"])
         elif q["cmd"] == "mostrar":  # abre no app padrão do Mac (ou revela no Finder)

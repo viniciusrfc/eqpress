@@ -95,6 +95,7 @@
       "required": ["formato", "texto"],
       "properties": {
         "formato": { "enum": ["pdf", "pdfx4", "pdfx1a"], "default": "pdfx4" },
+        "vinculo": { "enum": ["pdf", "eps"], "default": "pdf", "description": "Arquivo que \"Vincular e alinhar\" põe no InDesign. 'eps' gera o EPS junto (mesma cor, sobreimpressão e caixa). Pedido de editoras que só aceitam EPS (2026-12-10)." },
         "extras": { "type": "array", "items": { "enum": ["eps", "emf"] }, "uniqueItems": true, "default": [], "description": "Saídas adicionais ao lado do PDF (PRESET §6, 2026-10-16)." },
         "texto": { "enum": ["fontes_embutidas", "contorno"], "default": "contorno" },
         "imagem_docx": { "enum": ["emf", "svg", "png"], "default": "emf", "description": "Formato da imagem dentro do .docx (SPIKE S1: emf). Marcador de lugar; a cor final vem do PDF vinculado." },

@@ -29,7 +29,7 @@ RAIZ = P.RAIZ
 SCHEMA = json.loads((P.RECURSOS / "spec/PRESET_SCHEMA.json").read_text(encoding="utf-8"))
 PROIBIDAS = re.compile(r"mt\s*extra|euclid|mathtype", re.I)  # P-02, P-07
 DIRS_FONTES = P.PASTAS_FONTES
-CACHE_FONTES = P.CACHE / "fontes.json"
+CACHE_FONTES = P.CACHE / "fontes-v2.json"
 NOMES_FONTES = {}  # família minúscula → nome como a fonte declara (preenchido por indice_fontes)
 
 # letras, números e grego: o unicode-math só aceita faixa por alfabeto (teste F3); a família
@@ -109,6 +109,8 @@ def carregar_preset(caminho):
         base = json.loads((caminho.parent / f"{p['baseado_em']}.json").read_text(encoding="utf-8"))
         p = _mesclar(base, p)
     jsonschema.validate(p, SCHEMA)
+    if p["saida"].get("vinculo") == "eps" and "eps" not in p["saida"].get("extras", []):
+        p["saida"]["extras"] = sorted({*p["saida"].get("extras", []), "eps"})  # o InDesign vincula o EPS
     validar_fontes(p)
     faltam = [n for n in _cores_usadas(p) if n not in p["cores"]["definicoes"]]
     if faltam:
@@ -141,6 +143,10 @@ def _ler_nomes(path):
         italico = bool(sel & 0x01) or "italic" in sub or "oblique" in sub
         if fam:
             out.append([fam, sub, negrito, italico, str(path), i])
+        # nome de família antigo (ex.: "Poliedro Nova Lt"): única forma de pedir Light/Medium num padrão
+        antigo = nm.getDebugName(1)
+        if antigo and fam and antigo != fam:
+            out.append([antigo, (nm.getDebugName(2) or "").lower(), negrito, italico, str(path), i])
     return out
 
 
