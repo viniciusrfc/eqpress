@@ -1,6 +1,10 @@
 # CHANGELOG
 
-## 2026-12-11
+## 2026-12-11 (0.2.2)
+
+- Mesmo conteúdo da 0.2.1, agora também com o instalador do Windows (a 0.2.1 saiu só para Mac: um teste usava uma fonte que não existe no Windows).
+
+## 2026-12-11 (0.2.1)
 
 - EPS avulso, como no MathType: o editor abre um EPS do MathType (Abrir… ou "Editar equação selecionada" no InDesign), com a fonte, o corpo e os espaçamentos das preferências do próprio MathType, e salva no mesmo arquivo. A equação fica gravada dentro do EPS e o anterior vai para `.historico/`. Fonte do MathType que não está no Mac: a escolha feita em Ajuste fica lembrada.
 

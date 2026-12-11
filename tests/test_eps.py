@@ -79,11 +79,13 @@ def test_eps_avulso(tmp_path, monkeypatch):
     assert editor.salvar(str(f), r["latex"], {}) == {"ok": True, "sem_mudancas": True}
     assert f.read_bytes() == EPS  # sem mudança, o EPS do MathType fica intacto
     novo = r"y=\frac{x^{2}}{16}"
-    assert editor.salvar(str(f), novo, {"familia": "Helvetica"})["ok"]
+    from eqpress.padrao import familias
+    fam = next(n for n in familias() if n.lower() in ("arial", "helvetica", "calibri"))  # Mac e Windows
+    assert editor.salvar(str(f), novo, {"familia": fam})["ok"]
     dados = f.read_bytes()
     assert dados.startswith(b"%!PS-Adobe-3.0 EPSF-3.0") and b"%%BoundingBox:" in dados
     r2 = editor.abrir(str(f))
-    assert r2["latex"] == novo and r2["ajustes"] == {"familia": "Helvetica"}
+    assert r2["latex"] == novo and r2["ajustes"] == {"familia": fam}
     assert len(list((tmp_path / ".historico").glob("*.eps"))) == 1
     # a troca de fonte fica lembrada para os próximos EPS do MathType
-    assert json.loads((tmp_path / "fontes_mathtype.json").read_text())["Truetype Nova Light"] == "Helvetica"
+    assert json.loads((tmp_path / "fontes_mathtype.json").read_text())["Truetype Nova Light"] == fam
